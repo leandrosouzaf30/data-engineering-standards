@@ -1,0 +1,30 @@
+framework:
+  name: Data Engineering Standards
+  version: "0.1.0"
+
+project:
+  required_files:
+    - README.md
+    - pyproject.toml
+  required_directories:
+    - src
+    - tests
+    - configs
+
+quality:
+  required_tools:
+    - ruff
+    - pytest
+
+architecture:
+  require_modular_structure: true
+  require_separation_of_concerns: true
+
+security:
+  prohibit_hardcoded_credentials: true
+  require_environment_configuration: true
+
+documentation:
+  required_files:
+    - docs/architecture.md
+    - docs/getting-started.md
