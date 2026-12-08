@@ -32,7 +32,7 @@ O desenvolvimento do framework segue os seguintes princípios:
 - **Configuration Driven:** regras e configurações externas ao código.
 - **Reusabilidade:** componentes preparados para utilização em diferentes projetos.
 
-## 4. Arquitetura inicial
+## 4. Arquitetura atual
 
 O framework utiliza uma arquitetura modular, com separação das responsabilidades por domínio funcional.
 
@@ -40,11 +40,14 @@ O framework utiliza uma arquitetura modular, com separação das responsabilidad
 data-engineering-standards/
 ├── src/
 │   └── desf/
+│       ├── __init__.py
 │       ├── cli/
 │       │   ├── __init__.py
 │       │   └── main.py
 │       ├── core/
-│       │   └── __init__.py
+│       │   ├── __init__.py
+│       │   ├── config.py
+│       │   └── schemas.py
 │       ├── generators/
 │       │   └── __init__.py
 │       ├── validators/
@@ -53,11 +56,13 @@ data-engineering-standards/
 │       │   └── __init__.py
 │       └── documentation/
 │           └── __init__.py
+├── standards/
+│   └── default.yaml
+├── templates/
 ├── tests/
 │   └── unit/
-│       └── test_cli.py
-├── standards/
-├── templates/
+│       ├── test_cli.py
+│       └── test_config.py
 ├── docs/
 ├── .gitignore
 ├── pyproject.toml
@@ -69,7 +74,7 @@ data-engineering-standards/
 | Módulo | Responsabilidade |
 | --- | --- |
 | `cli` | Interface de comandos do framework |
-| `core` | Configurações, exceções e componentes centrais |
+| `core` | Configurações, schemas, exceções e componentes centrais |
 | `generators` | Geração de estruturas de projetos |
 | `validators` | Validação de padrões arquiteturais |
 | `quality` | Execução de verificações de qualidade |
@@ -86,6 +91,7 @@ data-engineering-standards/
 | Typer | Interface CLI |
 | Rich | Formatação de saída no terminal |
 | PyYAML | Leitura de configurações YAML |
+| types-PyYAML | Stubs de tipagem para MyPy |
 | Pydantic | Validação de configurações |
 | Jinja2 | Geração de templates |
 | Pytest | Testes automatizados |
@@ -130,6 +136,82 @@ Consultar informações:
 desf info
 ```
 
+### DESF v0.2.0 — Configuration Manager
+
+A versão 0.2.0 implementa o primeiro componente funcional do núcleo do framework: o Configuration Manager.
+
+Sua responsabilidade é carregar arquivos YAML, validar sua estrutura e disponibilizar configurações tipadas para os demais módulos.
+
+**Funcionalidades concluídas:**
+
+- Carregamento de arquivos YAML.
+- Leitura de configurações utilizando PyYAML.
+- Validação estrutural utilizando Pydantic.
+- Definição de schemas tipados.
+- Rejeição de campos obrigatórios ausentes.
+- Rejeição de propriedades não reconhecidas.
+- Tratamento de exceções específicas.
+- Testes automatizados dos cenários de sucesso e falha.
+
+### Exemplo de utilização
+
+```python
+from desf.core.config import load_config
+
+config = load_config("standards/default.yaml")
+
+print(config.framework.name)
+print(config.framework.version)
+print(config.quality.required_tools)
+```
+
+### Estrutura de configuração
+
+O arquivo `standards/default.yaml` define os padrões que poderão ser utilizados futuramente na validação de projetos de Engenharia de Dados.
+
+```yaml
+framework:
+  name: Data Engineering Standards
+  version: "0.1.0"
+
+project:
+  required_files:
+    - README.md
+    - pyproject.toml
+  required_directories:
+    - src
+    - tests
+    - configs
+
+quality:
+  required_tools:
+    - ruff
+    - pytest
+
+architecture:
+  require_modular_structure: true
+  require_separation_of_concerns: true
+
+security:
+  prohibit_hardcoded_credentials: true
+  require_environment_configuration: true
+
+documentation:
+  required_files:
+    - docs/architecture.md
+    - docs/getting-started.md
+```
+
+### Exceções implementadas
+
+| Exceção | Descrição |
+| --- | --- |
+| `ConfigFileNotFoundError` | Arquivo de configuração não encontrado |
+| `ConfigFileError` | Falha na leitura ou sintaxe YAML inválida |
+| `ConfigValidationError` | Dados incompatíveis com o schema Pydantic |
+
+O Configuration Manager não executa ainda a validação de conformidade dos projetos. Ele prepara e disponibiliza as regras para os componentes que serão implementados nas próximas versões.
+
 ## 7. Configuração do ambiente
 
 ### Pré-requisitos
@@ -168,9 +250,11 @@ python -m pip install --upgrade pip
 pip install -e ".[dev]"
 ```
 
+A instalação do grupo de desenvolvimento inclui as ferramentas de testes, qualidade, tipagem estática e os stubs necessários para o MyPy.
+
 ## 8. Qualidade de código
 
-O projeto adota verificações automatizadas desde a primeira versão.
+O projeto adota verificações automatizadas desde sua fundação.
 
 ### MyPy
 
@@ -190,12 +274,24 @@ Análise estática:
 ruff check .
 ```
 
+Correção automática de problemas de organização de imports e outros ajustes suportados:
+
+```bash
+ruff check . --fix
+```
+
 ### Pytest
 
 Execução dos testes:
 
 ```bash
 pytest -v
+```
+
+Execução específica dos testes do Configuration Manager:
+
+```bash
+pytest tests/unit/test_config.py -v
 ```
 
 ### Critérios de qualidade
@@ -205,13 +301,15 @@ pytest -v
 - Testes automatizados.
 - Tratamento adequado de erros.
 - Padrões consistentes de desenvolvimento.
+- Validação estática de tipos.
+- Separação entre configuração e implementação.
 
 ## 9. Roadmap
 
 | Versão | Entrega | Status |
 | --- | --- | --- |
 | 0.1.0 | Fundação e CLI inicial | Concluído |
-| 0.2.0 | Configuration Manager | Planejado |
+| 0.2.0 | Configuration Manager | Concluído |
 | 0.3.0 | Project Generator | Planejado |
 | 0.4.0 | Standards Validator | Planejado |
 | 0.5.0 | Quality Engine | Planejado |
@@ -223,7 +321,6 @@ pytest -v
 
 As próximas entregas contemplam:
 
-- Implementação do Configuration Manager para carregamento e validação de configurações YAML.
 - Desenvolvimento do Project Generator utilizando templates Jinja2.
 - Implementação de regras configuráveis de padronização.
 - Desenvolvimento do Standards Validator.
@@ -246,9 +343,10 @@ O DESF busca contribuir para a evolução da Engenharia de Dados por meio da apl
 
 ## 12. Status do projeto
 
-- **Versão atual:** 0.1.0 — Foundation.
-- **Fase atual:** Estruturação da fundação técnica e interface de execução.
-- **Próxima entrega:** Configuration Manager.
+- **Versão atual:** 0.2.0 — Configuration Manager.
+- **Fase atual:** Configuração tipada e validada com YAML e Pydantic.
+- **Componentes implementados:** Foundation e Configuration Manager.
+- **Próxima entrega:** Project Generator.
 
 ---
 
