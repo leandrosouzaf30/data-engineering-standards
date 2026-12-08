@@ -206,3 +206,23 @@ def test_invalid_python_syntax(tmp_path) -> None:
         "Unable to analyze Python syntax" in error
         for error in report.errors
     )
+
+
+def test_hardcoded_credential_is_reported_once(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        'password = "fixed-password"\n',
+    )
+
+    report = validate_security(project)
+
+    assert report.errors == [
+        (
+            "Possible hardcoded credential in 'password' at "
+            "src/settings.py:1."
+        ),
+        (
+            "Sensitive configuration 'password' at src/settings.py:1 "
+            "must use an environment variable."
+        ),
+    ]

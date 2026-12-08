@@ -165,7 +165,6 @@ def validate_security(
         for name, value, line_number in _get_assignments(tree):
             location = f"{relative_path}:{line_number}"
 
-            
             is_environment_lookup = _is_environment_lookup(value)
 
             is_none = (
@@ -190,27 +189,6 @@ def validate_security(
             if (
                 prohibit_hardcoded_credentials
                 and is_string
-            ):
-                report.errors.append(
-                    f"Possible hardcoded credential in "
-                    f"'{name}' at {location}."
-                )
-
-            if (
-                require_environment_configuration
-                and not is_environment_lookup
-                and not is_none
-            ):
-                report.errors.append(
-                    f"Sensitive configuration '{name}' at {location} "
-                    "must use an environment variable."
-                )
-
-
-            if (
-                prohibit_hardcoded_credentials
-                and is_string
-                and not is_placeholder
             ):
                 report.errors.append(
                     f"Possible hardcoded credential in "
