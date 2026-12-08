@@ -1,20 +1,14 @@
 
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from desf.core.schemas import StandardsConfig
+from desf.validators.documentation import validate_documentation
+from desf.validators.quality import validate_quality
+from desf.validators.report import ValidationReport
+from desf.validators.security import validate_security
 
 
-@dataclass
-class ValidationReport:
-    errors: list[str] = field(default_factory=list)
-
-    @property
-    def is_valid(self) -> bool:
-        return not self.errors
-
-
-def validate_project(
+def validate_structure(
     project_path: str | Path,
     config: StandardsConfig,
 ) -> ValidationReport:
@@ -70,5 +64,23 @@ def validate_project(
             report.errors.append(
                 "Configuration YAML files must be located outside src/"
             )
+
+    return report
+
+
+def validate_project(
+    project_path: str | Path,
+    config: StandardsConfig,
+) -> ValidationReport:
+    """Validate a project against every configured standard."""
+    root = Path(project_path)
+    report = validate_structure(root, config)
+
+    if not root.is_dir():
+        return report
+
+    report.errors.extend(validate_security(root, config).errors)
+    report.errors.extend(validate_quality(root, config).errors)
+    report.errors.extend(validate_documentation(root, config).errors)
 
     return report

@@ -3,7 +3,8 @@ import ast
 import re
 from pathlib import Path
 
-from desf.validators.project import ValidationReport
+from desf.core.schemas import StandardsConfig
+from desf.validators.report import ValidationReport
 
 SENSITIVE_NAME_PATTERN = re.compile(
     r"password|passwd|secret|token|api_?key|access_?key",
@@ -108,8 +109,7 @@ def _get_assignments(
 
 def validate_security(
     project_path: str | Path,
-    prohibit_hardcoded_credentials: bool = True,
-    require_environment_configuration: bool = True,
+    config: StandardsConfig,
 ) -> ValidationReport:
     root = Path(project_path)
     report = ValidationReport()
@@ -117,6 +117,13 @@ def validate_security(
     if not root.is_dir():
         report.errors.append(f"Project directory not found: {root}")
         return report
+
+    prohibit_hardcoded_credentials = (
+        config.security.prohibit_hardcoded_credentials
+    )
+    require_environment_configuration = (
+        config.security.require_environment_configuration
+    )
 
     if not (
         prohibit_hardcoded_credentials

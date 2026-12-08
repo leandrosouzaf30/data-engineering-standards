@@ -1,7 +1,8 @@
 
 from desf.core.config import load_config
-from desf.resources import standards_file
-from desf.validators.project import validate_project
+from desf.generators.project import ProjectGenerator
+from desf.resources import standards_file, templates_dir
+from desf.validators.project import validate_project, validate_structure
 
 
 def test_valid_project_structure(tmp_path) -> None:
@@ -17,7 +18,7 @@ def test_valid_project_structure(tmp_path) -> None:
     source_package.mkdir(parents=True)
     (source_package / "__init__.py").touch()
 
-    report = validate_project(tmp_path, config)
+    report = validate_structure(tmp_path, config)
 
     assert report.is_valid is True
     assert report.errors == []
@@ -29,7 +30,7 @@ def test_missing_required_file(tmp_path) -> None:
     for directory in config.project.required_directories:
         (tmp_path / directory).mkdir()
 
-    report = validate_project(tmp_path, config)
+    report = validate_structure(tmp_path, config)
 
     assert report.is_valid is False
     assert any(
@@ -44,7 +45,7 @@ def test_missing_required_directory(tmp_path) -> None:
     for filename in config.project.required_files:
         (tmp_path / filename).touch()
 
-    report = validate_project(tmp_path, config)
+    report = validate_structure(tmp_path, config)
 
     assert report.is_valid is False
     assert any(
@@ -56,7 +57,7 @@ def test_missing_required_directory(tmp_path) -> None:
 def test_project_directory_not_found(tmp_path) -> None:
     config = load_config(standards_file())
 
-    report = validate_project(
+    report = validate_structure(
         tmp_path / "nonexistent",
         config,
     )
@@ -81,7 +82,7 @@ def test_valid_architecture(tmp_path) -> None:
     (tmp_path / "configs").mkdir()
     (tmp_path / "tests").mkdir()
 
-    report = validate_project(tmp_path, config)
+    report = validate_structure(tmp_path, config)
 
     assert report.is_valid is True
     assert report.errors == []
@@ -94,7 +95,7 @@ def test_missing_python_package(tmp_path) -> None:
     (tmp_path / "configs").mkdir()
     (tmp_path / "tests").mkdir()
 
-    report = validate_project(tmp_path, config)
+    report = validate_structure(tmp_path, config)
 
     assert report.is_valid is False
     assert any(
@@ -109,7 +110,7 @@ def test_python_file_outside_package(tmp_path) -> None:
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "pipeline.py").touch()
 
-    report = validate_project(tmp_path, config)
+    report = validate_structure(tmp_path, config)
 
     assert any(
         "Python modules must be organized" in error
@@ -125,7 +126,7 @@ def test_test_file_inside_source(tmp_path) -> None:
     (package / "__init__.py").touch()
     (package / "test_pipeline.py").touch()
 
-    report = validate_project(tmp_path, config)
+    report = validate_structure(tmp_path, config)
 
     assert any(
         "Test files must be located outside src" in error
@@ -141,11 +142,25 @@ def test_yaml_inside_source(tmp_path) -> None:
     (package / "__init__.py").touch()
     (package / "config.yaml").touch()
 
-    report = validate_project(tmp_path, config)
+    report = validate_structure(tmp_path, config)
 
     assert any(
         "Configuration YAML files must be located outside src"
         in error
         for error in report.errors
     )
+
+
+def test_generated_project_is_fully_conformant(tmp_path) -> None:
+    config = load_config(standards_file())
+
+    project = ProjectGenerator(templates_dir()).generate(
+        project_name="sample_pipeline",
+        destination=tmp_path,
+    )
+
+    report = validate_project(project, config)
+
+    assert report.is_valid is True
+    assert report.errors == []
 
