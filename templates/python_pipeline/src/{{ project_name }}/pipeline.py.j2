@@ -12,7 +12,7 @@ def load_config() -> dict:
         config = yaml.safe_load(file)
 
     if not isinstance(config, dict):
-        raise ValueError("Invalid pipeline configuration")
+        raise TypeError("Invalid pipeline configuration")
 
     return config
 

@@ -2,8 +2,8 @@
 
 Framework Python para padronização, geração e validação de projetos de Engenharia de Dados.
 
-**Versão atual:** 0.3.0  
-**Status:** Em desenvolvimento — Project Generator implementado.
+**Versão atual:** 0.4.0  
+**Status:** Em desenvolvimento — Standards Validator implementado.
 
 ---
 
@@ -102,6 +102,7 @@ data-engineering-standards/
 │       ├── core/
 │       ├── generators/
 │       ├── validators/
+│       │   └── project.py
 │       ├── quality/
 │       └── documentation/
 │
@@ -110,11 +111,6 @@ data-engineering-standards/
 │
 ├── templates/
 │   └── python_pipeline/
-│       ├── README.md.j2
-│       ├── pyproject.toml.j2
-│       ├── configs/
-│       ├── src/
-│       └── tests/
 │
 ├── tests/
 │   └── unit/
@@ -155,20 +151,28 @@ data-engineering-standards/
 - Validação de nomes de projetos.
 - Proteção contra sobrescrita de projetos existentes.
 - Tratamento de falhas durante a geração.
+- Template inicial para pipelines Python.
+- Declaração de dependências dos projetos gerados.
 
-O template inicial gera projetos com:
+### 0.4.0 — Standards Validator
 
-- README.md.
-- pyproject.toml.
-- Configuração YAML.
-- Estrutura de código-fonte.
-- Testes automatizados.
+Implementação do mecanismo inicial de validação de conformidade de projetos.
 
-O projeto gerado possui dependências declaradas e pode ser instalado em ambiente virtual independente.
+Funcionalidades:
+
+- Verificação da existência do diretório do projeto.
+- Validação de arquivos obrigatórios.
+- Validação de diretórios obrigatórios.
+- Reutilização das configurações carregadas pelo Configuration Manager.
+- Geração de relatório de validação.
+- Identificação de não conformidades.
+- Testes automatizados dos cenários de validação.
+
+O componente utiliza as regras definidas em `standards/default.yaml` para comparar a estrutura do projeto com os requisitos configurados.
 
 ## 8. Instalação para desenvolvimento
 
-Clone o repositório e acesse sua pasta:
+Clone o repositório:
 
 ```bash
 git clone <URL_DO_REPOSITORIO>
@@ -182,7 +186,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Instale o framework em modo editável:
+Instale o framework:
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -204,8 +208,6 @@ desf info
 
 ### Carregar padrões
 
-Exemplo de utilização do Configuration Manager:
-
 ```python
 from desf.core.config import load_config
 
@@ -216,8 +218,6 @@ print(config.framework.version)
 ```
 
 ### Gerar um projeto
-
-O Project Generator pode ser utilizado diretamente pela API Python:
 
 ```python
 from desf.generators.project import ProjectGenerator
@@ -230,6 +230,28 @@ project_path = generator.generate(
 )
 
 print(f"Projeto criado em: {project_path}")
+```
+
+### Validar um projeto
+
+```python
+from desf.core.config import load_config
+from desf.validators.project import validate_project
+
+config = load_config("standards/default.yaml")
+
+report = validate_project(
+    project_path="generated/meu_pipeline",
+    config=config,
+)
+
+if report.is_valid:
+    print("Projeto em conformidade com os padrões DESF.")
+else:
+    print("Não conformidades encontradas:")
+
+    for error in report.errors:
+        print(f"- {error}")
 ```
 
 ### Executar um projeto gerado
@@ -291,46 +313,52 @@ As funcionalidades implementadas devem possuir testes automatizados e passar pel
 | 0.1.0 | Foundation | Concluído |
 | 0.2.0 | Configuration Manager | Concluído |
 | 0.3.0 | Project Generator | Concluído |
-| 0.4.0 | Standards Validator | Planejado |
+| 0.4.0 | Standards Validator | Implementação inicial concluída |
 | 0.5.0 | Quality Engine | Planejado |
 | 0.6.0 | Documentação automatizada | Planejado |
 | 0.7.0 | CI/CD e integrações | Planejado |
 | 1.0.0 | MVP validado | Planejado |
 
-### Próximas funcionalidades
+## 12. Próximas evoluções
 
-**0.4.0 — Standards Validator**
-- Verificar estrutura de projetos.
-- Validar arquivos obrigatórios.
-- Verificar aderência às configurações YAML.
-- Gerar resultados de conformidade.
+### 0.4.x — Evolução do Standards Validator
 
-**0.5.0 — Quality Engine**
+- Validação de padrões arquiteturais.
+- Verificação de requisitos de segurança.
+- Ampliação das regras configuráveis.
+- Integração do Validator com a CLI.
+- Relatório de conformidade mais detalhado.
+
+### 0.5.0 — Quality Engine
+
 - Integrar verificações de qualidade.
 - Executar ferramentas de análise estática.
 - Padronizar resultados das verificações.
 
-**0.6.0 — Documentation**
+### 0.6.0 — Documentation
+
 - Gerar documentação automaticamente.
 - Padronizar documentação técnica.
 - Criar relatórios de conformidade.
 
-**0.7.0 — CI/CD e integrações**
+### 0.7.0 — CI/CD e integrações
+
 - Automatizar validações em pipelines CI/CD.
 - Preparar integração com ferramentas de orquestração.
 - Evoluir adaptadores para diferentes ambientes.
 
-**1.0.0 — MVP validado**
+### 1.0.0 — MVP validado
+
 - Consolidar funcionalidades.
 - Validar o framework em projetos reais.
 - Documentar resultados e evidências de utilização.
 
-## 12. Visão futura
+## 13. Visão futura
 
 O DESF pretende evoluir para uma plataforma de padronização de projetos de Engenharia de Dados, oferecendo mecanismos automatizados de geração, validação, qualidade e documentação.
 
 A arquitetura permitirá incorporar novos templates, integrações e adaptadores sem comprometer a independência do núcleo.
 
-## 13. Licença
+## 14. Licença
 
 Licença a definir.
