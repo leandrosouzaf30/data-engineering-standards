@@ -1,0 +1,10 @@
+
+pipeline:
+  name: "meu_pipeline"
+  environment: development
+
+logging:
+  level: INFO
+
+execution:
+  enabled: true
