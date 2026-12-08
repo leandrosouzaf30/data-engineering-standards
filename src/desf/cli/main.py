@@ -2,6 +2,8 @@
 import typer
 from rich.console import Console
 
+from desf import __version__
+
 app = typer.Typer(
     name="desf",
     help="Data Engineering Standards Framework",
@@ -13,7 +15,7 @@ console = Console()
 @app.command()
 def version() -> None:
     """Display framework version."""
-    console.print("[green]DESF version 0.1.0[/green]")
+    console.print(f"[green]DESF version {__version__}[/green]")
 
 
 @app.command()

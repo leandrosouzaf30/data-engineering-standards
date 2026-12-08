@@ -1,10 +1,11 @@
 
 from desf.core.config import load_config
+from desf.resources import standards_file
 from desf.validators.project import validate_project
 
 
 def test_valid_project_structure(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     for filename in config.project.required_files:
         (tmp_path / filename).touch()
@@ -23,7 +24,7 @@ def test_valid_project_structure(tmp_path) -> None:
 
 
 def test_missing_required_file(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     for directory in config.project.required_directories:
         (tmp_path / directory).mkdir()
@@ -38,7 +39,7 @@ def test_missing_required_file(tmp_path) -> None:
 
 
 def test_missing_required_directory(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     for filename in config.project.required_files:
         (tmp_path / filename).touch()
@@ -53,7 +54,7 @@ def test_missing_required_directory(tmp_path) -> None:
 
 
 def test_project_directory_not_found(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     report = validate_project(
         tmp_path / "nonexistent",
@@ -68,7 +69,7 @@ def test_project_directory_not_found(tmp_path) -> None:
 
 
 def test_valid_architecture(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     for filename in config.project.required_files:
         (tmp_path / filename).touch()
@@ -87,7 +88,7 @@ def test_valid_architecture(tmp_path) -> None:
 
 
 def test_missing_python_package(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     (tmp_path / "src").mkdir()
     (tmp_path / "configs").mkdir()
@@ -103,7 +104,7 @@ def test_missing_python_package(tmp_path) -> None:
 
 
 def test_python_file_outside_package(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "pipeline.py").touch()
@@ -117,7 +118,7 @@ def test_python_file_outside_package(tmp_path) -> None:
 
 
 def test_test_file_inside_source(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     package = tmp_path / "src" / "example"
     package.mkdir(parents=True)
@@ -133,7 +134,7 @@ def test_test_file_inside_source(tmp_path) -> None:
 
 
 def test_yaml_inside_source(tmp_path) -> None:
-    config = load_config("standards/default.yaml")
+    config = load_config(standards_file())
 
     package = tmp_path / "src" / "example"
     package.mkdir(parents=True)

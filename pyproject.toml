@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "data-engineering-standards"
-version = "0.1.0"
+version = "0.4.0"
 description = "Framework for standardization of data engineering projects"
 requires-python = ">=3.11"
 dependencies = [
@@ -29,6 +29,12 @@ desf = "desf.cli.main:app"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"desf.resources" = [
+    "standards/*.yaml",
+    "templates/**/*.j2",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
