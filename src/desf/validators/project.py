@@ -71,6 +71,7 @@ def validate_structure(
 def validate_project(
     project_path: str | Path,
     config: StandardsConfig,
+    run_quality: bool = False,
 ) -> ValidationReport:
     """Validate a project against every configured standard."""
     root = Path(project_path)
@@ -80,7 +81,9 @@ def validate_project(
         return report
 
     report.errors.extend(validate_security(root, config).errors)
-    report.errors.extend(validate_quality(root, config).errors)
+    report.errors.extend(
+        validate_quality(root, config, run_tools=run_quality).errors
+    )
     report.errors.extend(validate_documentation(root, config).errors)
 
     return report

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class StrictBaseModel(BaseModel):
@@ -15,8 +15,26 @@ class ProjectConfig(StrictBaseModel):
     required_directories: list[str]
 
 
+class QualityToolConfig(StrictBaseModel):
+    name: str = Field(min_length=1)
+    command: list[str]
+
+    @field_validator("command")
+    @classmethod
+    def command_must_not_be_empty(cls, value: list[str]) -> list[str]:
+        if not value:
+            raise ValueError("command must contain at least one argument")
+
+        if any(not argument for argument in value):
+            raise ValueError("command arguments must not be empty")
+
+        return value
+
+
 class QualityConfig(StrictBaseModel):
     required_tools: list[str]
+    tools: list[QualityToolConfig] = Field(default_factory=list)
+    timeout_seconds: int = Field(default=120, gt=0)
 
 
 class ArchitectureConfig(StrictBaseModel):

@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from desf.core.config import (
     ConfigFileError,
@@ -9,6 +10,7 @@ from desf.core.config import (
     ConfigValidationError,
     load_config,
 )
+from desf.core.schemas import QualityConfig, QualityToolConfig
 
 VALID_CONFIG = """
 framework:
@@ -59,6 +61,8 @@ def test_load_valid_config(tmp_path: Path) -> None:
     assert config.framework.name == "Data Engineering Standards"
     assert config.framework.version == "0.1.0"
     assert "ruff" in config.quality.required_tools
+    assert config.quality.tools == []
+    assert config.quality.timeout_seconds == 120
 
 
 def test_file_not_found(tmp_path: Path) -> None:
@@ -102,3 +106,18 @@ unknown_section:
 
     with pytest.raises(ConfigValidationError):
         load_config(config_path)
+
+
+def test_quality_tool_command_must_not_be_empty() -> None:
+    with pytest.raises(ValidationError):
+        QualityToolConfig(name="empty", command=[])
+
+
+def test_quality_tool_arguments_must_not_be_empty() -> None:
+    with pytest.raises(ValidationError):
+        QualityToolConfig(name="empty", command=["ruff", ""])
+
+
+def test_quality_timeout_must_be_positive() -> None:
+    with pytest.raises(ValidationError):
+        QualityConfig(required_tools=[], timeout_seconds=0)
