@@ -5,6 +5,9 @@ __pycache__/
 dist/
 build/
 
+# Generated projects (output artifacts, see `desf generate`)
+/generated/
+
 # Virtual environment
 .venv/
 venv/
