@@ -129,3 +129,89 @@ def test_validate_with_failing_quality_tool(tmp_path):
 
     assert result.exit_code == 1
     assert "Quality tool 'demo' failed (exit code 2)" in result.output
+
+
+def test_document_generates_compliance_report(tmp_path):
+    generated = runner.invoke(
+        app,
+        ["generate", "cli_project", "--destination", str(tmp_path)],
+    )
+    assert generated.exit_code == 0
+
+    result = runner.invoke(
+        app,
+        ["document", str(tmp_path / "cli_project")],
+    )
+
+    assert result.exit_code == 0
+    assert "Compliance report" in result.output
+    report = tmp_path / "cli_project" / "docs" / "compliance-report.md"
+    assert report.is_file()
+    assert "Conforme" in report.read_text(encoding="utf-8")
+
+
+def test_document_non_compliant_project(tmp_path):
+    result = runner.invoke(app, ["document", str(tmp_path)])
+
+    assert result.exit_code == 1
+    assert "Non-conformities" in result.output
+    report = tmp_path / "docs" / "compliance-report.md"
+    assert report.is_file()
+    assert "Não conforme" in report.read_text(encoding="utf-8")
+
+
+def test_document_with_failing_quality_tool(tmp_path):
+    generated = runner.invoke(
+        app,
+        ["generate", "cli_project", "--destination", str(tmp_path)],
+    )
+    assert generated.exit_code == 0
+    config_path = create_quality_config(
+        tmp_path,
+        [sys.executable, "-c", "print('boom'); raise SystemExit(2)"],
+    )
+
+    result = runner.invoke(
+        app,
+        [
+            "document",
+            str(tmp_path / "cli_project"),
+            "--config",
+            str(config_path),
+            "--quality",
+        ],
+    )
+
+    assert result.exit_code == 1
+    report = tmp_path / "cli_project" / "docs" / "compliance-report.md"
+    assert "Quality tool 'demo' failed (exit code 2)" in report.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_document_force_overwrites_existing_files(tmp_path):
+    generated = runner.invoke(
+        app,
+        ["generate", "cli_project", "--destination", str(tmp_path)],
+    )
+    assert generated.exit_code == 0
+    architecture = tmp_path / "cli_project" / "docs" / "architecture.md"
+    architecture.write_text("# Documento próprio\n", encoding="utf-8")
+
+    skipped = runner.invoke(
+        app,
+        ["document", str(tmp_path / "cli_project")],
+    )
+
+    assert skipped.exit_code == 0
+    assert architecture.read_text(encoding="utf-8") == "# Documento próprio\n"
+
+    forced = runner.invoke(
+        app,
+        ["document", str(tmp_path / "cli_project"), "--force"],
+    )
+
+    assert forced.exit_code == 0
+    assert "Documento padronizado" in architecture.read_text(
+        encoding="utf-8"
+    )
