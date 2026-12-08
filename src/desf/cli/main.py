@@ -84,6 +84,13 @@ def validate(
             help="Standards file. Defaults to the bundled standards.",
         ),
     ] = None,
+    run_quality: Annotated[
+        bool,
+        typer.Option(
+            "--quality/--no-quality",
+            help="Execute the configured quality tools.",
+        ),
+    ] = False,
 ) -> None:
     """Validate a project against the DESF standards."""
     try:
@@ -96,7 +103,7 @@ def validate(
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
 
-    report = validate_project(project_path, config)
+    report = validate_project(project_path, config, run_quality=run_quality)
 
     if report.is_valid:
         console.print(
