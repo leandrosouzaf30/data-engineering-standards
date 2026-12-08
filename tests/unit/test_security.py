@@ -2,24 +2,6 @@
 from desf.validators.security import validate_security
 
 
-def test_detect_hardcoded_token(tmp_path) -> None:
-    source = tmp_path / "src"
-    source.mkdir()
-
-    (source / "settings.py").write_text(
-        'api_key = "abc123secret"\n',
-        encoding="utf-8",
-    )
-
-    report = validate_security(tmp_path)
-
-    assert report.is_valid is False
-    assert any(
-        "Possible hardcoded credential" in error
-        for error in report.errors
-    )
-
-
 def test_allow_environment_variable(tmp_path) -> None:
     source = tmp_path / "src"
     source.mkdir()
@@ -49,6 +31,140 @@ def test_ignore_placeholder_value(tmp_path) -> None:
     assert report.is_valid is True
 
 
+def test_detect_hardcoded_password_with_environment_configuration(
+    tmp_path,
+) -> None:
+    source = tmp_path / "src"
+    source.mkdir()
+
+    (source / "settings.py").write_text(
+        'password = "fixed-password"\n',
+        encoding="utf-8",
+    )
+
+    report = validate_security(
+        tmp_path,
+        prohibit_hardcoded_credentials=False,
+        require_environment_configuration=True,
+    )
+
+    assert report.is_valid is False
+
+def create_project(tmp_path, content: str):
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / "settings.py").write_text(
+        content,
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def test_detect_hardcoded_token(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        'api_key = "abc123secret"\n',
+    )
+
+    report = validate_security(project)
+
+    assert report.is_valid is False
+    assert any(
+        "Possible hardcoded credential" in error
+        for error in report.errors
+    )
+
+
+def test_allow_os_getenv(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        'import os\napi_key = os.getenv("API_KEY")\n',
+    )
+
+    report = validate_security(project)
+
+    assert report.is_valid is True
+    assert report.errors == []
+
+
+def test_allow_os_environ_get(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        'import os\npassword = os.environ.get("DB_PASSWORD")\n',
+    )
+
+    report = validate_security(project)
+
+    assert report.is_valid is True
+    assert report.errors == []
+
+
+def test_allow_os_environ_subscript(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        'import os\nsecret = os.environ["APP_SECRET"]\n',
+    )
+
+    report = validate_security(project)
+
+    assert report.is_valid is True
+
+
+def test_allow_placeholder_value(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        'api_key = "your_api_key"\n',
+    )
+
+    report = validate_security(
+        project,
+        require_environment_configuration=False,
+    )
+
+    assert report.is_valid is True
+
+
+def test_require_environment_configuration(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        'password = "fixed-password"\n',
+    )
+
+    report = validate_security(
+        project,
+        prohibit_hardcoded_credentials=False,
+        require_environment_configuration=True,
+    )
+
+    assert report.is_valid is False
+    assert any(
+        "must use an environment variable" in error
+        for error in report.errors
+    )
+
+
+def test_allow_none_value(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        "password = None\n",
+    )
+
+    report = validate_security(project)
+
+    assert report.is_valid is True
+
+
+def test_ignore_non_sensitive_variables(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        'project_name = "my-project"\n',
+    )
+
+    report = validate_security(project)
+
+    assert report.is_valid is True
+
+
 def test_missing_project_directory(tmp_path) -> None:
     project = tmp_path / "missing"
 
@@ -62,19 +178,31 @@ def test_missing_project_directory(tmp_path) -> None:
 
 
 def test_security_checks_disabled(tmp_path) -> None:
-    source = tmp_path / "src"
-    source.mkdir()
-
-    (source / "settings.py").write_text(
+    project = create_project(
+        tmp_path,
         'password = "example-secret"\n',
-        encoding="utf-8",
     )
 
     report = validate_security(
-        tmp_path,
+        project,
         prohibit_hardcoded_credentials=False,
         require_environment_configuration=False,
     )
 
     assert report.is_valid is True
     assert report.errors == []
+
+
+def test_invalid_python_syntax(tmp_path) -> None:
+    project = create_project(
+        tmp_path,
+        "password = (\n",
+    )
+
+    report = validate_security(project)
+
+    assert report.is_valid is False
+    assert any(
+        "Unable to analyze Python syntax" in error
+        for error in report.errors
+    )
