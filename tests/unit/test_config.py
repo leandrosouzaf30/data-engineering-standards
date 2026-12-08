@@ -10,7 +10,12 @@ from desf.core.config import (
     ConfigValidationError,
     load_config,
 )
-from desf.core.schemas import QualityConfig, QualityToolConfig
+from desf.core.schemas import (
+    DocumentationConfig,
+    DocumentationFileConfig,
+    QualityConfig,
+    QualityToolConfig,
+)
 
 VALID_CONFIG = """
 framework:
@@ -63,6 +68,10 @@ def test_load_valid_config(tmp_path: Path) -> None:
     assert "ruff" in config.quality.required_tools
     assert config.quality.tools == []
     assert config.quality.timeout_seconds == 120
+    assert config.documentation.generated_files == []
+    assert config.documentation.compliance_report == (
+        "docs/compliance-report.md"
+    )
 
 
 def test_file_not_found(tmp_path: Path) -> None:
@@ -121,3 +130,20 @@ def test_quality_tool_arguments_must_not_be_empty() -> None:
 def test_quality_timeout_must_be_positive() -> None:
     with pytest.raises(ValidationError):
         QualityConfig(required_tools=[], timeout_seconds=0)
+
+
+def test_documentation_generation_defaults() -> None:
+    config = DocumentationConfig(required_files=[])
+
+    assert config.generated_files == []
+    assert config.compliance_report == "docs/compliance-report.md"
+
+
+def test_documentation_file_path_must_not_be_empty() -> None:
+    with pytest.raises(ValidationError):
+        DocumentationFileConfig(path="", template="architecture.md")
+
+
+def test_documentation_file_template_must_not_be_empty() -> None:
+    with pytest.raises(ValidationError):
+        DocumentationFileConfig(path="docs/architecture.md", template="")

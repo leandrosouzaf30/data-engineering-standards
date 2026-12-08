@@ -13,3 +13,11 @@ def test_templates_directory_contains_pipeline_template() -> None:
 
     assert path.is_dir()
     assert (path / "python_pipeline").is_dir()
+
+
+def test_templates_directory_contains_documentation_templates() -> None:
+    path = templates_dir()
+
+    assert (path / "documentation" / "architecture.md.j2").is_file()
+    assert (path / "documentation" / "getting-started.md.j2").is_file()
+    assert (path / "documentation" / "compliance-report.md.j2").is_file()

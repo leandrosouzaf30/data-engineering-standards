@@ -47,8 +47,20 @@ class SecurityConfig(StrictBaseModel):
     require_environment_configuration: bool
 
 
+class DocumentationFileConfig(StrictBaseModel):
+    path: str = Field(min_length=1)
+    template: str = Field(min_length=1)
+
+
 class DocumentationConfig(StrictBaseModel):
     required_files: list[str]
+    generated_files: list[DocumentationFileConfig] = Field(
+        default_factory=list
+    )
+    compliance_report: str = Field(
+        default="docs/compliance-report.md",
+        min_length=1,
+    )
 
 
 class StandardsConfig(StrictBaseModel):

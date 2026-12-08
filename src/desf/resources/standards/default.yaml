@@ -34,3 +34,9 @@ documentation:
   required_files:
     - docs/architecture.md
     - docs/getting-started.md
+  generated_files:
+    - path: docs/architecture.md
+      template: architecture.md.j2
+    - path: docs/getting-started.md
+      template: getting-started.md.j2
+  compliance_report: docs/compliance-report.md

@@ -1,0 +1,54 @@
+# Getting Started — {{ project_name }}
+
+Documento padronizado gerado pelo {{ framework_name }} {{ framework_version }}.
+
+## Requisitos
+
+- Python 3.11+
+- Ferramentas de qualidade declaradas em `pyproject.toml`.
+
+## Instalação
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+```
+
+## Configuração
+
+Ajuste o arquivo `configs/config.yaml` conforme o ambiente.
+
+## Execução
+
+```bash
+python -m {{ project_name }}.pipeline
+```
+
+## Testes
+
+```bash
+pytest -v
+```
+
+## Validação
+
+Valide a conformidade do projeto com os padrões DESF:
+
+```bash
+desf validate .
+```
+
+Para executar também os quality gates configurados:
+
+```bash
+desf validate . --quality
+```
+
+## Documentação
+
+Regenere a documentação padronizada e o relatório de conformidade:
+
+```bash
+desf document .
+```
