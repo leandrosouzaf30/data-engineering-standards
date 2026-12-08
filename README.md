@@ -3,7 +3,7 @@
 Framework Python para padronização, geração e validação de projetos de Engenharia de Dados.
 
 **Versão atual:** 0.4.0  
-**Status:** Em desenvolvimento — Standards Validator implementado.
+**Status:** Em desenvolvimento — Standards Validator implementado (estrutura, arquitetura, segurança, qualidade e documentação).
 
 ---
 
@@ -102,26 +102,28 @@ data-engineering-standards/
 │       ├── core/
 │       ├── generators/
 │       ├── validators/
-│       │   └── project.py
+│       │   ├── project.py
+│       │   └── security.py
+│       ├── resources/
+│       │   ├── standards/
+│       │   │   └── default.yaml
+│       │   └── templates/
+│       │       └── python_pipeline/
 │       ├── quality/
 │       └── documentation/
-│
-├── standards/
-│   └── default.yaml
-│
-├── templates/
-│   └── python_pipeline/
 │
 ├── tests/
 │   └── unit/
 │
 ├── docs/
 │
-├── generated/
-│
 ├── pyproject.toml
 └── README.md
 ```
+
+Projetos gerados **não fazem parte do repositório**. O diretório `generated/`
+é apenas uma saída local, ignorada pelo git; para consumir um projeto em outro
+escopo, gere-o fora da árvore do DESF (veja a seção de geração abaixo).
 
 ## 7. Funcionalidades implementadas
 
@@ -140,7 +142,7 @@ data-engineering-standards/
 - Validação de configurações utilizando Pydantic.
 - Schemas tipados.
 - Tratamento de erros de leitura e validação.
-- Configuração inicial de padrões em `standards/default.yaml`.
+- Configuração inicial de padrões em `src/desf/resources/standards/default.yaml`.
 
 ### 0.3.0 — Project Generator
 
@@ -156,19 +158,29 @@ data-engineering-standards/
 
 ### 0.4.0 — Standards Validator
 
-Implementação do mecanismo inicial de validação de conformidade de projetos.
+Implementação do mecanismo de validação de conformidade de projetos.
 
 Funcionalidades:
 
 - Verificação da existência do diretório do projeto.
-- Validação de arquivos obrigatórios.
-- Validação de diretórios obrigatórios.
-- Reutilização das configurações carregadas pelo Configuration Manager.
-- Geração de relatório de validação.
-- Identificação de não conformidades.
+- Validação de arquivos e diretórios obrigatórios.
+- Validação de padrões arquiteturais:
+  - estrutura modular com pacotes Python em `src/`;
+  - separação de responsabilidades (testes e configurações fora de `src/`).
+- Validação de segurança baseada em AST:
+  - detecção de credenciais embutidas no código;
+  - exigência de configuração via variáveis de ambiente.
+- Validação de qualidade:
+  - verificação de ferramentas obrigatórias declaradas em `pyproject.toml`.
+- Validação de documentação:
+  - verificação de arquivos de documentação obrigatórios.
+- Validadores orientados pelas seções do `default.yaml`.
+- Validação agregada via `validate_project`.
+- Exposição de geração e validação via CLI (`desf generate` e `desf validate`).
+- Geração de relatório de validação e identificação de não conformidades.
 - Testes automatizados dos cenários de validação.
 
-O componente utiliza as regras definidas em `standards/default.yaml` para comparar a estrutura do projeto com os requisitos configurados.
+O componente utiliza as regras definidas em `src/desf/resources/standards/default.yaml` para comparar o projeto com os requisitos configurados de estrutura, arquitetura, segurança, qualidade e documentação.
 
 ## 8. Instalação para desenvolvimento
 
@@ -210,19 +222,25 @@ desf info
 
 ```python
 from desf.core.config import load_config
+from desf.resources import standards_file
 
-config = load_config("standards/default.yaml")
+config = load_config(standards_file())
 
 print(config.framework.name)
 print(config.framework.version)
 ```
 
+Os padrões e templates padrão são empacotados junto com o framework e
+podem ser localizados por `desf.resources`. Também é possível informar um
+caminho próprio para `load_config`.
+
 ### Gerar um projeto
 
 ```python
 from desf.generators.project import ProjectGenerator
+from desf.resources import templates_dir
 
-generator = ProjectGenerator("templates")
+generator = ProjectGenerator(templates_dir())
 
 project_path = generator.generate(
     project_name="meu_pipeline",
@@ -232,13 +250,18 @@ project_path = generator.generate(
 print(f"Projeto criado em: {project_path}")
 ```
 
+O `destination` é o diretório onde o projeto será criado. Use um caminho fora
+do repositório do DESF quando o pipeline for consumido em outro escopo. O
+diretório `generated/` é apenas uma convenção local e está no `.gitignore`.
+
 ### Validar um projeto
 
 ```python
 from desf.core.config import load_config
+from desf.resources import standards_file
 from desf.validators.project import validate_project
 
-config = load_config("standards/default.yaml")
+config = load_config(standards_file())
 
 report = validate_project(
     project_path="generated/meu_pipeline",
@@ -253,6 +276,35 @@ else:
     for error in report.errors:
         print(f"- {error}")
 ```
+
+A validação de projeto agrega as verificações estruturais, arquiteturais,
+de segurança, de qualidade e de documentação, conforme configurado em
+`src/desf/resources/standards/default.yaml`. Também é possível executar cada
+validador isoladamente (`validate_structure`, `validate_security`,
+`validate_quality`, `validate_documentation`).
+
+### Gerar e validar pela CLI
+
+Gerar um projeto:
+
+```bash
+desf generate meu_pipeline --destination generated
+```
+
+Validar um projeto:
+
+```bash
+desf validate generated/meu_pipeline
+```
+
+O comando `validate` retorna código de saída diferente de zero quando há
+não conformidades, permitindo uso em pipelines de CI. Use `--config` para
+informar um arquivo de padrões próprio.
+
+Projetos gerados são artefatos de saída e não devem ser comitados junto ao
+desf. O diretório `generated/` é ignorado pelo git; para manter o projeto
+separado do gerador, informe um destino externo, por exemplo
+`--destination ~/projetos`.
 
 ### Executar um projeto gerado
 
@@ -313,7 +365,7 @@ As funcionalidades implementadas devem possuir testes automatizados e passar pel
 | 0.1.0 | Foundation | Concluído |
 | 0.2.0 | Configuration Manager | Concluído |
 | 0.3.0 | Project Generator | Concluído |
-| 0.4.0 | Standards Validator | Implementação inicial concluída |
+| 0.4.0 | Standards Validator | Concluído |
 | 0.5.0 | Quality Engine | Planejado |
 | 0.6.0 | Documentação automatizada | Planejado |
 | 0.7.0 | CI/CD e integrações | Planejado |
@@ -323,17 +375,21 @@ As funcionalidades implementadas devem possuir testes automatizados e passar pel
 
 ### 0.4.x — Evolução do Standards Validator
 
-- Validação de padrões arquiteturais.
-- Verificação de requisitos de segurança.
+Arquitetura, segurança, qualidade e documentação já são validadas a partir
+dos padrões configurados. Permanecem como evoluções:
+
 - Ampliação das regras configuráveis.
-- Integração do Validator com a CLI.
-- Relatório de conformidade mais detalhado.
+- Relatório de conformidade mais detalhado (categorias e severidade).
 
 ### 0.5.0 — Quality Engine
 
-- Integrar verificações de qualidade.
-- Executar ferramentas de análise estática.
-- Padronizar resultados das verificações.
+A validação de qualidade atual verifica apenas a declaração das ferramentas
+obrigatórias. O Quality Engine deve evoluir para:
+
+- Executar ferramentas de análise estática (por exemplo, `ruff` e `mypy`)
+  sobre os projetos.
+- Integrar quality gates ao fluxo de validação.
+- Padronizar e agregar os resultados das verificações.
 
 ### 0.6.0 — Documentation
 
