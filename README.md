@@ -2,8 +2,8 @@
 
 Framework Python para padronização, geração e validação de projetos de Engenharia de Dados.
 
-**Versão atual:** 0.5.0  
-**Status:** Em desenvolvimento — Quality Engine implementado (execução de ferramentas de análise estática).
+**Versão atual:** 0.6.0  
+**Status:** Em desenvolvimento — Documentação automatizada implementada (documentação padronizada e relatório de conformidade).
 
 ---
 
@@ -108,10 +108,12 @@ data-engineering-standards/
 │       │   ├── standards/
 │       │   │   └── default.yaml
 │       │   └── templates/
+│       │       ├── documentation/
 │       │       └── python_pipeline/
 │       ├── quality/
 │       │   └── engine.py
 │       └── documentation/
+│           └── generator.py
 │
 ├── tests/
 │   └── unit/
@@ -201,6 +203,23 @@ Funcionalidades:
 A execução é opt-in: `validate_project` e `desf validate` continuam apenas
 verificando a declaração das ferramentas por padrão. Use `run_quality=True` ou
 `desf validate --quality` para executar os quality gates.
+
+### 0.6.0 — Documentation
+
+Geração automatizada de documentação técnica padronizada.
+
+Funcionalidades:
+
+- Geração de documentos a partir de `documentation.generated_files` no YAML.
+- Templates Jinja2 empacotados em `src/desf/resources/templates/documentation/`.
+- Criação de arquivos ausentes sem sobrescrever documentação existente.
+- Opção de sobrescrita explícita com `--force`.
+- Relatório de conformidade em Markdown a partir da validação agregada.
+- Registro do status, das não conformidades e da execução dos quality gates.
+- Comando `desf document` com validação automática do projeto após a geração.
+
+O relatório de conformidade é gravado em `documentation.compliance_report`
+(padrão: `docs/compliance-report.md`) e sempre reflete a última validação.
 
 ## 8. Instalação para desenvolvimento
 
@@ -315,7 +334,30 @@ report = validate_project(
 )
 ```
 
-### Gerar e validar pela CLI
+### Gerar documentação
+
+```python
+from desf.core.config import load_config
+from desf.documentation import DocumentationGenerator
+from desf.resources import standards_file, templates_dir
+
+config = load_config(standards_file())
+
+result = DocumentationGenerator(templates_dir()).generate(
+    project_path="generated/meu_pipeline",
+    config=config,
+)
+
+print(f"Relatório: {result.compliance_report}")
+```
+
+O gerador cria apenas os arquivos ausentes, preservando documentação já
+personalizada. Use `force=True` para sobrescrever os documentos
+configurados. A validação do projeto é executada após a geração e fica
+disponível em `result.validation`; use `run_quality=True` para incluir os
+quality gates no relatório de conformidade.
+
+### Gerar, validar e documentar pela CLI
 
 Gerar um projeto:
 
@@ -342,6 +384,17 @@ desf validate generated/meu_pipeline --quality
 
 Ferramentas ausentes do `PATH` e timeouts são reportados como não
 conformidades, junto com as demais verificações.
+
+Gerar documentação padronizada e relatório de conformidade:
+
+```bash
+desf document generated/meu_pipeline
+```
+
+O comando `document` preserva documentos existentes; use `--force` para
+sobrescrevê-los e `--quality` para executar os quality gates antes de gerar o
+relatório. O código de saída é diferente de zero quando o projeto permanece
+não conforme.
 
 Projetos gerados são artefatos de saída e não devem ser comitados junto ao
 desf. O diretório `generated/` é ignorado pelo git; para manter o projeto
@@ -409,7 +462,7 @@ As funcionalidades implementadas devem possuir testes automatizados e passar pel
 | 0.3.0 | Project Generator | Concluído |
 | 0.4.0 | Standards Validator | Concluído |
 | 0.5.0 | Quality Engine | Concluído |
-| 0.6.0 | Documentação automatizada | Planejado |
+| 0.6.0 | Documentação automatizada | Concluído |
 | 0.7.0 | CI/CD e integrações | Planejado |
 | 1.0.0 | MVP validado | Planejado |
 
@@ -429,11 +482,11 @@ dos padrões configurados. Permanecem como evoluções:
 - Relatório padronizado com severidade por não conformidade.
 - Execução paralela dos quality gates.
 
-### 0.6.0 — Documentation
+### 0.6.x — Evolução da documentação
 
-- Gerar documentação automaticamente.
-- Padronizar documentação técnica.
-- Criar relatórios de conformidade.
+- Ampliar os templates de documentação por tipo de projeto.
+- Incluir sumário de módulos e docstrings na documentação gerada.
+- Gerar relatórios de conformidade em outros formatos (HTML, JSON).
 
 ### 0.7.0 — CI/CD e integrações
 
