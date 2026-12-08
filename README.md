@@ -2,8 +2,8 @@
 
 Framework Python para padronização, geração e validação de projetos de Engenharia de Dados.
 
-**Versão atual:** 0.4.0  
-**Status:** Em desenvolvimento — Standards Validator implementado (estrutura, arquitetura, segurança, qualidade e documentação).
+**Versão atual:** 0.5.0  
+**Status:** Em desenvolvimento — Quality Engine implementado (execução de ferramentas de análise estática).
 
 ---
 
@@ -110,6 +110,7 @@ data-engineering-standards/
 │       │   └── templates/
 │       │       └── python_pipeline/
 │       ├── quality/
+│       │   └── engine.py
 │       └── documentation/
 │
 ├── tests/
@@ -181,6 +182,25 @@ Funcionalidades:
 - Testes automatizados dos cenários de validação.
 
 O componente utiliza as regras definidas em `src/desf/resources/standards/default.yaml` para comparar o projeto com os requisitos configurados de estrutura, arquitetura, segurança, qualidade e documentação.
+
+### 0.5.0 — Quality Engine
+
+Execução de ferramentas de análise estática configuradas nos padrões.
+
+Funcionalidades:
+
+- Execução das ferramentas por projeto, a partir de `quality.tools` no YAML.
+- Comandos configuráveis como listas de argumentos (sem shell).
+- Captura padronizada de saída e código de retorno.
+- Tratamento de ferramenta ausente do `PATH` e timeout configurável.
+- Agregação dos resultados no relatório de validação.
+- Integração opt-in ao fluxo de validação (`run_quality=True`) e à CLI
+  (`--quality`).
+- Configuração padrão executando `ruff check .` e `mypy src`.
+
+A execução é opt-in: `validate_project` e `desf validate` continuam apenas
+verificando a declaração das ferramentas por padrão. Use `run_quality=True` ou
+`desf validate --quality` para executar os quality gates.
 
 ## 8. Instalação para desenvolvimento
 
@@ -283,6 +303,18 @@ de segurança, de qualidade e de documentação, conforme configurado em
 validador isoladamente (`validate_structure`, `validate_security`,
 `validate_quality`, `validate_documentation`).
 
+Por padrão, a validação de qualidade apenas confere se as ferramentas
+obrigatórias estão declaradas em `pyproject.toml`. Use `run_quality=True` para
+executar os quality gates configurados em `quality.tools`:
+
+```python
+report = validate_project(
+    project_path="generated/meu_pipeline",
+    config=config,
+    run_quality=True,
+)
+```
+
 ### Gerar e validar pela CLI
 
 Gerar um projeto:
@@ -300,6 +332,16 @@ desf validate generated/meu_pipeline
 O comando `validate` retorna código de saída diferente de zero quando há
 não conformidades, permitindo uso em pipelines de CI. Use `--config` para
 informar um arquivo de padrões próprio.
+
+Por padrão, as ferramentas de qualidade não são executadas. Use `--quality`
+para executar os quality gates configurados:
+
+```bash
+desf validate generated/meu_pipeline --quality
+```
+
+Ferramentas ausentes do `PATH` e timeouts são reportados como não
+conformidades, junto com as demais verificações.
 
 Projetos gerados são artefatos de saída e não devem ser comitados junto ao
 desf. O diretório `generated/` é ignorado pelo git; para manter o projeto
@@ -366,7 +408,7 @@ As funcionalidades implementadas devem possuir testes automatizados e passar pel
 | 0.2.0 | Configuration Manager | Concluído |
 | 0.3.0 | Project Generator | Concluído |
 | 0.4.0 | Standards Validator | Concluído |
-| 0.5.0 | Quality Engine | Planejado |
+| 0.5.0 | Quality Engine | Concluído |
 | 0.6.0 | Documentação automatizada | Planejado |
 | 0.7.0 | CI/CD e integrações | Planejado |
 | 1.0.0 | MVP validado | Planejado |
@@ -381,15 +423,11 @@ dos padrões configurados. Permanecem como evoluções:
 - Ampliação das regras configuráveis.
 - Relatório de conformidade mais detalhado (categorias e severidade).
 
-### 0.5.0 — Quality Engine
+### 0.5.x — Evolução do Quality Engine
 
-A validação de qualidade atual verifica apenas a declaração das ferramentas
-obrigatórias. O Quality Engine deve evoluir para:
-
-- Executar ferramentas de análise estática (por exemplo, `ruff` e `mypy`)
-  sobre os projetos.
-- Integrar quality gates ao fluxo de validação.
-- Padronizar e agregar os resultados das verificações.
+- Suportar verificações adicionais por ferramenta (formato, tolerância de saída).
+- Relatório padronizado com severidade por não conformidade.
+- Execução paralela dos quality gates.
 
 ### 0.6.0 — Documentation
 
