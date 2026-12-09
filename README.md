@@ -271,6 +271,21 @@ python -m pip install -e ".[dev]"
 
 ## 9. Utilização
 
+Os comandos `desf` ficam disponíveis após ativar o ambiente virtual onde o
+framework foi instalado:
+
+```bash
+cd data-engineering-standards
+source .venv/bin/activate
+desf version
+```
+
+Se preferir não ativar o ambiente, use o executável diretamente:
+
+```bash
+.venv/bin/desf version
+```
+
 ### Consultar versão
 
 ```bash
@@ -298,14 +313,18 @@ python -m csv_pipeline.pipeline
 pytest -v
 ```
 
-Com o DESF instalado, o exemplo também pode ser validado, documentado e
-integrado ao CI a partir da raiz do repositório:
+Com o ambiente do DESF ativado, o exemplo também pode ser validado,
+documentado e integrado ao CI a partir da raiz do repositório:
 
 ```bash
+source .venv/bin/activate
 desf validate examples/csv_pipeline --quality
 desf document examples/csv_pipeline
 desf ci examples/csv_pipeline
 ```
+
+O `.venv` do exemplo serve para executar o pipeline e seus testes. Os comandos
+`desf` usam o ambiente da raiz, onde o framework está instalado.
 
 O exemplo é verificado pelos testes do framework, que garantem que ele
 permanece conforme aos padrões e que o pipeline executa de ponta a ponta.

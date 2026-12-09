@@ -52,13 +52,21 @@ pytest -v
 
 ## Validação com o DESF
 
-Com o DESF instalado, valide o projeto, gere a documentação e o workflow de CI:
+Os comandos `desf` usam o ambiente virtual da raiz do repositório, onde o
+framework está instalado. A partir desta pasta:
 
 ```bash
-desf validate . --quality
-desf document .
-desf ci .
+cd ../..
+source .venv/bin/activate
+
+desf validate examples/csv_pipeline --quality
+desf document examples/csv_pipeline
+desf ci examples/csv_pipeline
 ```
+
+Se estiver com o `.venv` do exemplo ativado, execute `deactivate` antes de
+ativar o ambiente da raiz. Sem ativar o ambiente, use `.venv/bin/desf` a partir
+da raiz do repositório.
 
 O comando `document` cria `docs/compliance-report.md` a partir da última
 validação. O comando `ci` mantém o workflow existente em
