@@ -1,0 +1,13 @@
+# Pipeline output
+data/processed/
+
+# Generated compliance report
+docs/compliance-report.md
+
+# Python artifacts
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/

@@ -1,0 +1,7 @@
+pipeline:
+  name: "csv_pipeline"
+  input: data/sales.csv
+  output: data/processed/sales_summary.csv
+
+logging:
+  level: INFO
