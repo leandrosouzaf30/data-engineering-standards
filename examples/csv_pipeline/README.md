@@ -64,6 +64,21 @@ O comando `document` cria `docs/compliance-report.md` a partir da última
 validação. O comando `ci` mantém o workflow existente em
 `.github/workflows/ci.yml`; use `--force` para regenerá-lo.
 
+## Solução de problemas
+
+Se `python3 -m venv .venv` falhar apontando para um caminho antigo, como
+`examples/.venv/bin/python3`, o shell ainda tem um ambiente virtual ativado ou
+um caminho em cache. Saia do ambiente, limpe o cache e use o Python do sistema:
+
+```bash
+deactivate 2>/dev/null || true
+hash -r
+rm -rf .venv
+/usr/bin/python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+```
+
 ## Estrutura
 
 - `configs/`: configuração do pipeline.
