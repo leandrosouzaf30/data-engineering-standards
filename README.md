@@ -2,8 +2,8 @@
 
 Framework Python para padronização, geração e validação de projetos de Engenharia de Dados.
 
-**Versão atual:** 0.6.0  
-**Status:** Em desenvolvimento — Documentação automatizada implementada (documentação padronizada e relatório de conformidade).
+**Versão atual:** 0.7.0  
+**Status:** Em desenvolvimento — CI/CD e integrações implementados (workflow GitHub Actions configurável).
 
 ---
 
@@ -68,7 +68,8 @@ DESF
 │   └── Exceções
 │
 ├── Generators
-│   └── Geração de projetos
+│   ├── Geração de projetos
+│   └── Integração CI/CD
 │
 ├── Validators
 │   └── Validação de padrões
@@ -101,6 +102,8 @@ data-engineering-standards/
 │       ├── cli/
 │       ├── core/
 │       ├── generators/
+│       │   ├── ci.py
+│       │   └── project.py
 │       ├── validators/
 │       │   ├── project.py
 │       │   └── security.py
@@ -108,6 +111,7 @@ data-engineering-standards/
 │       │   ├── standards/
 │       │   │   └── default.yaml
 │       │   └── templates/
+│       │       ├── ci/
 │       │       ├── documentation/
 │       │       └── python_pipeline/
 │       ├── quality/
@@ -220,6 +224,25 @@ Funcionalidades:
 
 O relatório de conformidade é gravado em `documentation.compliance_report`
 (padrão: `docs/compliance-report.md`) e sempre reflete a última validação.
+
+### 0.7.0 — CI/CD e integrações
+
+Geração de workflows de integração contínua para os projetos padronizados.
+
+Funcionalidades:
+
+- Configuração da integração na seção `ci` do YAML.
+- Geração de workflow GitHub Actions a partir de template Jinja2.
+- Matriz de versões Python configurável (`ci.python_versions`).
+- Instalação das dependências de desenvolvimento do projeto.
+- Execução de `ruff`, `mypy` e `pytest` no pipeline.
+- Quality gates opcionais via `ci.run_quality`.
+- Preservação de workflows existentes, com sobrescrita explícita via `--force`.
+- Comando `desf ci` para integrar projetos existentes.
+- Workflow de CI do próprio DESF em `.github/workflows/ci.yml`.
+
+Projetos gerados declaram `mypy` nas dependências de desenvolvimento, mantendo
+o workflow compatível com as verificações locais.
 
 ## 8. Instalação para desenvolvimento
 
@@ -357,7 +380,29 @@ configurados. A validação do projeto é executada após a geração e fica
 disponível em `result.validation`; use `run_quality=True` para incluir os
 quality gates no relatório de conformidade.
 
-### Gerar, validar e documentar pela CLI
+### Gerar integração de CI
+
+```python
+from desf.core.config import load_config
+from desf.generators.ci import CIGenerator
+from desf.resources import standards_file, templates_dir
+
+config = load_config(standards_file())
+
+result = CIGenerator(templates_dir()).generate(
+    project_path="generated/meu_pipeline",
+    config=config,
+)
+
+print(f"Workflow: {result.workflow_path} ({result.status})")
+```
+
+O workflow é gravado em `ci.workflow_file` (padrão:
+`.github/workflows/ci.yml`). A matriz de versões vem de `ci.python_versions`.
+Use `force=True` para sobrescrever um workflow existente e
+`ci.run_quality=False` para gerar um pipeline apenas com testes.
+
+### Gerar, validar e integrar pela CLI
 
 Gerar um projeto:
 
@@ -395,6 +440,16 @@ O comando `document` preserva documentos existentes; use `--force` para
 sobrescrevê-los e `--quality` para executar os quality gates antes de gerar o
 relatório. O código de saída é diferente de zero quando o projeto permanece
 não conforme.
+
+Gerar workflow de CI:
+
+```bash
+desf ci generated/meu_pipeline
+```
+
+O comando `ci` preserva um workflow existente; use `--force` para
+sobrescrevê-lo. Use `--config` para informar padrões próprios, incluindo
+provedor, arquivo de destino, versões Python e quality gates.
 
 Projetos gerados são artefatos de saída e não devem ser comitados junto ao
 desf. O diretório `generated/` é ignorado pelo git; para manter o projeto
@@ -453,6 +508,9 @@ mypy src/
 
 As funcionalidades implementadas devem possuir testes automatizados e passar pelas verificações de qualidade antes de serem consideradas concluídas.
 
+O repositório executa essas verificações automaticamente no workflow
+`.github/workflows/ci.yml` em pushes para `main` e pull requests.
+
 ## 11. Roadmap
 
 | Versão | Entrega | Status |
@@ -463,7 +521,7 @@ As funcionalidades implementadas devem possuir testes automatizados e passar pel
 | 0.4.0 | Standards Validator | Concluído |
 | 0.5.0 | Quality Engine | Concluído |
 | 0.6.0 | Documentação automatizada | Concluído |
-| 0.7.0 | CI/CD e integrações | Planejado |
+| 0.7.0 | CI/CD e integrações | Concluído |
 | 1.0.0 | MVP validado | Planejado |
 
 ## 12. Próximas evoluções
@@ -488,10 +546,10 @@ dos padrões configurados. Permanecem como evoluções:
 - Incluir sumário de módulos e docstrings na documentação gerada.
 - Gerar relatórios de conformidade em outros formatos (HTML, JSON).
 
-### 0.7.0 — CI/CD e integrações
+### 0.7.x — Evolução das integrações
 
-- Automatizar validações em pipelines CI/CD.
-- Preparar integração com ferramentas de orquestração.
+- Suportar outros provedores de CI além do GitHub Actions.
+- Integrar com ferramentas de orquestração de pipelines.
 - Evoluir adaptadores para diferentes ambientes.
 
 ### 1.0.0 — MVP validado
