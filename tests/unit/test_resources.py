@@ -21,3 +21,9 @@ def test_templates_directory_contains_documentation_templates() -> None:
     assert (path / "documentation" / "architecture.md.j2").is_file()
     assert (path / "documentation" / "getting-started.md.j2").is_file()
     assert (path / "documentation" / "compliance-report.md.j2").is_file()
+
+
+def test_templates_directory_contains_ci_templates() -> None:
+    path = templates_dir()
+
+    assert (path / "ci" / "github_actions.yml.j2").is_file()

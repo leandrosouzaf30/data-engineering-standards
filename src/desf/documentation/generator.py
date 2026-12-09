@@ -1,6 +1,5 @@
 """Generate standardized technical documentation for DESF projects."""
 
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -12,6 +11,7 @@ from jinja2 import (
     TemplateError,
 )
 
+from desf.core.project import infer_project_name
 from desf.core.schemas import StandardsConfig
 from desf.validators.project import validate_project
 from desf.validators.report import ValidationReport
@@ -61,25 +61,7 @@ class DocumentationGenerator:
     @staticmethod
     def project_name(project_path: str | Path) -> str:
         """Return the project name from pyproject.toml or the directory."""
-        root = Path(project_path)
-        pyproject_path = root / "pyproject.toml"
-
-        if pyproject_path.is_file():
-            try:
-                with pyproject_path.open("rb") as file:
-                    data: dict[str, Any] = tomllib.load(file)
-            except (OSError, tomllib.TOMLDecodeError):
-                data = {}
-
-            project = data.get("project")
-
-            if isinstance(project, dict):
-                name = project.get("name")
-
-                if isinstance(name, str) and name.strip():
-                    return name.strip()
-
-        return root.name
+        return infer_project_name(project_path)
 
     def generate(
         self,

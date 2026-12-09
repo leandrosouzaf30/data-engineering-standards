@@ -11,6 +11,7 @@ from desf.core.config import (
     load_config,
 )
 from desf.core.schemas import (
+    CIConfig,
     DocumentationConfig,
     DocumentationFileConfig,
     QualityConfig,
@@ -72,6 +73,10 @@ def test_load_valid_config(tmp_path: Path) -> None:
     assert config.documentation.compliance_report == (
         "docs/compliance-report.md"
     )
+    assert config.ci.provider == "github_actions"
+    assert config.ci.workflow_file == ".github/workflows/ci.yml"
+    assert config.ci.python_versions == ["3.11", "3.12"]
+    assert config.ci.run_quality is True
 
 
 def test_file_not_found(tmp_path: Path) -> None:
@@ -147,3 +152,23 @@ def test_documentation_file_path_must_not_be_empty() -> None:
 def test_documentation_file_template_must_not_be_empty() -> None:
     with pytest.raises(ValidationError):
         DocumentationFileConfig(path="docs/architecture.md", template="")
+
+
+def test_ci_python_versions_must_not_be_empty() -> None:
+    with pytest.raises(ValidationError):
+        CIConfig(python_versions=[])
+
+
+def test_ci_python_versions_must_not_contain_empty_values() -> None:
+    with pytest.raises(ValidationError):
+        CIConfig(python_versions=["3.11", ""])
+
+
+def test_ci_workflow_file_must_not_be_empty() -> None:
+    with pytest.raises(ValidationError):
+        CIConfig(workflow_file="")
+
+
+def test_ci_provider_must_be_supported() -> None:
+    with pytest.raises(ValidationError):
+        CIConfig(provider="gitlab_ci")

@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -63,6 +65,31 @@ class DocumentationConfig(StrictBaseModel):
     )
 
 
+class CIConfig(StrictBaseModel):
+    provider: Literal["github_actions"] = "github_actions"
+    workflow_file: str = Field(
+        default=".github/workflows/ci.yml",
+        min_length=1,
+    )
+    python_versions: list[str] = Field(
+        default_factory=lambda: ["3.11", "3.12"]
+    )
+    run_quality: bool = True
+
+    @field_validator("python_versions")
+    @classmethod
+    def versions_must_not_be_empty(cls, value: list[str]) -> list[str]:
+        if not value:
+            raise ValueError(
+                "python_versions must contain at least one version"
+            )
+
+        if any(not version.strip() for version in value):
+            raise ValueError("python_versions must not contain empty values")
+
+        return value
+
+
 class StandardsConfig(StrictBaseModel):
     framework: FrameworkConfig
     project: ProjectConfig
@@ -70,3 +97,4 @@ class StandardsConfig(StrictBaseModel):
     architecture: ArchitectureConfig
     security: SecurityConfig
     documentation: DocumentationConfig
+    ci: CIConfig = Field(default_factory=CIConfig)

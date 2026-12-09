@@ -40,3 +40,11 @@ documentation:
     - path: docs/getting-started.md
       template: getting-started.md.j2
   compliance_report: docs/compliance-report.md
+
+ci:
+  provider: github_actions
+  workflow_file: .github/workflows/ci.yml
+  python_versions:
+    - "3.11"
+    - "3.12"
+  run_quality: true
