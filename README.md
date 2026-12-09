@@ -122,6 +122,9 @@ data-engineering-standards/
 ├── tests/
 │   └── unit/
 │
+├── examples/
+│   └── csv_pipeline/
+│
 ├── docs/
 │
 ├── pyproject.toml
@@ -279,6 +282,33 @@ desf version
 ```bash
 desf info
 ```
+
+### Exemplo de uso
+
+O repositório inclui um exemplo versionado em `examples/csv_pipeline`: um
+pipeline que lê um CSV de vendas, agrega os valores por produto e grava um
+resumo.
+
+```bash
+cd examples/csv_pipeline
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+python -m csv_pipeline.pipeline
+pytest -v
+```
+
+Com o DESF instalado, o exemplo também pode ser validado, documentado e
+integrado ao CI a partir da raiz do repositório:
+
+```bash
+desf validate examples/csv_pipeline --quality
+desf document examples/csv_pipeline
+desf ci examples/csv_pipeline
+```
+
+O exemplo é verificado pelos testes do framework, que garantem que ele
+permanece conforme aos padrões e que o pipeline executa de ponta a ponta.
 
 ### Carregar padrões
 
