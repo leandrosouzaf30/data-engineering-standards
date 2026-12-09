@@ -16,6 +16,7 @@ from desf.documentation import (
     DocumentationGenerator,
     DocumentationGeneratorError,
 )
+from desf.generators.ci import CIGenerator, CIGeneratorError
 from desf.generators.project import (
     ProjectGenerator,
     ProjectGeneratorError,
@@ -72,6 +73,60 @@ def generate(
         raise typer.Exit(code=1) from exc
 
     console.print(f"[green]Project created:[/green] {project_path}")
+
+
+@app.command()
+def ci(
+    project_path: Annotated[
+        Path,
+        typer.Argument(help="Path to the project to integrate."),
+    ],
+    config_path: Annotated[
+        Path | None,
+        typer.Option(
+            "--config",
+            "-c",
+            help="Standards file. Defaults to the bundled standards.",
+        ),
+    ] = None,
+    force: Annotated[
+        bool,
+        typer.Option(
+            "--force",
+            help="Overwrite an existing CI workflow.",
+        ),
+    ] = False,
+) -> None:
+    """Generate a CI workflow for a project."""
+    try:
+        config = load_config(config_path or standards_file())
+    except (
+        ConfigFileNotFoundError,
+        ConfigFileError,
+        ConfigValidationError,
+    ) as exc:
+        console.print(f"[red]Error:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    try:
+        result = CIGenerator(templates_dir()).generate(
+            project_path,
+            config,
+            force=force,
+        )
+    except CIGeneratorError as exc:
+        console.print(f"[red]Error:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    if result.status == "skipped":
+        console.print(
+            f"[yellow]Skipped:[/yellow] {result.workflow_path} "
+            "(already exists)"
+        )
+        return
+
+    label = "Created" if result.status == "created" else "Updated"
+    console.print(f"[green]{label}:[/green] {result.workflow_path}")
 
 
 @app.command()

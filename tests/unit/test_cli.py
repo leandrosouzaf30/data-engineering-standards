@@ -21,6 +21,15 @@ def create_quality_config(tmp_path, command: list[str]):
     return config_path
 
 
+def create_ci_config(tmp_path, **updates):
+    data = yaml.safe_load(standards_file().read_text(encoding="utf-8"))
+    data["ci"].update(updates)
+
+    config_path = tmp_path / "standards_ci.yaml"
+    config_path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    return config_path
+
+
 def test_version():
     result = runner.invoke(app, ["version"])
 
@@ -215,3 +224,109 @@ def test_document_force_overwrites_existing_files(tmp_path):
     assert "Documento padronizado" in architecture.read_text(
         encoding="utf-8"
     )
+
+
+def test_ci_generates_workflow(tmp_path):
+    generated = runner.invoke(
+        app,
+        ["generate", "cli_project", "--destination", str(tmp_path)],
+    )
+    assert generated.exit_code == 0
+
+    result = runner.invoke(
+        app,
+        ["ci", str(tmp_path / "cli_project")],
+    )
+
+    assert result.exit_code == 0
+    assert "Created" in result.output
+    workflow = (
+        tmp_path / "cli_project" / ".github" / "workflows" / "ci.yml"
+    )
+    assert workflow.is_file()
+    assert "ruff check ." in workflow.read_text(encoding="utf-8")
+
+
+def test_ci_skips_existing_workflow(tmp_path):
+    generated = runner.invoke(
+        app,
+        ["generate", "cli_project", "--destination", str(tmp_path)],
+    )
+    assert generated.exit_code == 0
+    first = runner.invoke(app, ["ci", str(tmp_path / "cli_project")])
+    assert first.exit_code == 0
+
+    result = runner.invoke(
+        app,
+        ["ci", str(tmp_path / "cli_project")],
+    )
+
+    assert result.exit_code == 0
+    assert "Skipped" in result.output
+
+
+def test_ci_force_overwrites_workflow(tmp_path):
+    generated = runner.invoke(
+        app,
+        ["generate", "cli_project", "--destination", str(tmp_path)],
+    )
+    assert generated.exit_code == 0
+    workflow = (
+        tmp_path / "cli_project" / ".github" / "workflows" / "ci.yml"
+    )
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text("name: Custom\n", encoding="utf-8")
+
+    skipped = runner.invoke(
+        app,
+        ["ci", str(tmp_path / "cli_project")],
+    )
+
+    assert skipped.exit_code == 0
+    assert workflow.read_text(encoding="utf-8") == "name: Custom\n"
+
+    forced = runner.invoke(
+        app,
+        ["ci", str(tmp_path / "cli_project"), "--force"],
+    )
+
+    assert forced.exit_code == 0
+    assert "Updated" in forced.output
+    assert "name: CI - cli_project" in workflow.read_text(encoding="utf-8")
+
+
+def test_ci_with_custom_config(tmp_path):
+    generated = runner.invoke(
+        app,
+        ["generate", "cli_project", "--destination", str(tmp_path)],
+    )
+    assert generated.exit_code == 0
+    config_path = create_ci_config(
+        tmp_path,
+        workflow_file=".github/workflows/custom.yml",
+        run_quality=False,
+    )
+
+    result = runner.invoke(
+        app,
+        [
+            "ci",
+            str(tmp_path / "cli_project"),
+            "--config",
+            str(config_path),
+        ],
+    )
+
+    assert result.exit_code == 0
+    workflow = (
+        tmp_path / "cli_project" / ".github" / "workflows" / "custom.yml"
+    )
+    assert workflow.is_file()
+    assert "ruff check ." not in workflow.read_text(encoding="utf-8")
+
+
+def test_ci_missing_project(tmp_path):
+    result = runner.invoke(app, ["ci", str(tmp_path / "missing")])
+
+    assert result.exit_code == 1
+    assert "Error" in result.output
