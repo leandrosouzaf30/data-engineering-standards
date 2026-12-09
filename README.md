@@ -573,6 +573,9 @@ O repositório executa essas verificações automaticamente no workflow
 | 0.7.0 | CI/CD e integrações | Concluído |
 | 1.0.0 | MVP validado | Planejado |
 
+O planejamento detalhado da validação do MVP está em
+[`docs/planning/1.0.0-mvp-validation.md`](docs/planning/1.0.0-mvp-validation.md).
+
 ## 12. Próximas evoluções
 
 ### 0.4.x — Evolução do Standards Validator
